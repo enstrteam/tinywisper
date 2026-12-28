@@ -1,4 +1,6 @@
 /target
+/dist
+/dmg_root
 .DS_Store
 **/.DS_Store
 *.app

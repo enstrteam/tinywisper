@@ -18,10 +18,20 @@ Lightweight native macOS menu-bar voice dictation app powered by [`tinyasr`](htt
 ## Requirements
 
 - macOS 13.0 or later
-- Rust toolchain (edition 2024)
+- Rust toolchain (edition 2024, only needed when building from source)
 - macOS permissions (prompted/configured on first use):
   - **Microphone**: required for audio capture
   - **Accessibility**: required for global hotkeys (`CGEventTap`) and auto-paste (`⌘V`)
+
+## Download (GitHub Releases)
+
+Prebuilt `TinyWisper.app` archives (`.zip` and `.dmg`) are published on the **Releases** page whenever a `v*` tag is pushed (via `.github/workflows/release.yml`).
+
+> **Note:** Release builds are ad-hoc signed without an Apple Developer ID certificate. If macOS blocks launching after downloading from a browser, remove the quarantine attribute once:
+>
+> ```bash
+> xattr -cr /Applications/TinyWisper.app
+> ```
 
 ## Building from Source
 
