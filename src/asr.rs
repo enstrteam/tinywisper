@@ -1,4 +1,5 @@
 use crate::models::{asr_model_path, lid_model_path, para_model_path, vad_model_path};
+#[cfg(target_os = "macos")]
 use std::ffi::CString;
 use std::fs;
 use tinyasr::{Event, Models, Session, Word, lid};
@@ -246,6 +247,7 @@ pub fn format_words(words: &[Word]) -> String {
     out
 }
 
+#[cfg(target_os = "macos")]
 pub fn apple_perf_cores() -> usize {
     let name = CString::new("hw.perflevel0.physicalcpu").unwrap();
     let mut count: i32 = 0;
@@ -268,6 +270,14 @@ pub fn apple_perf_cores() -> usize {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
+pub fn apple_perf_cores() -> usize {
+    std::thread::available_parallelism()
+        .map(|n| n.get().clamp(1, 6))
+        .unwrap_or(4)
+}
+
+#[cfg(target_os = "macos")]
 unsafe extern "C" {
     #[link_name = "sysctlbyname"]
     fn libc_sysctlbyname(

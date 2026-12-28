@@ -1,33 +1,35 @@
 # TinyWisper
 
-Lightweight native macOS menu-bar voice dictation app powered by [`tinyasr`](https://github.com/dkaraush/tinyasr). Runs 100% on-device with live streaming transcription, automatic language identification, and one-keystroke pasting into any app.
+Lightweight native voice dictation app for **macOS** and **Windows** powered by [`tinyasr`](https://github.com/dkaraush/tinyasr). Runs 100% on-device with live streaming transcription, automatic language identification, and one-keystroke pasting into any app.
 
 ## Features
 
-- **Native macOS UI**: Menu bar app (`LSUIElement`) built directly with `objc2` / AppKit — no Electron or webview overhead.
+- **Native Desktop UI**:
+  - **macOS**: Menu bar app (`LSUIElement`) built directly with `objc2` / AppKit.
+  - **Windows**: System tray app built directly with Win32 (`windows-sys`), with a non-activating floating HUD and native settings window.
 - **Floating Live HUD**: Translucent overlay showing live audio waveform bars, detected language, and streaming transcript.
 - **Flexible Global Hotkeys**:
-  - **Toggle Dictation**: `⌥ Space` (default), `⌃ Space`, `⌘⇧ Space`, or Disabled.
-  - **Hold-to-Talk**: `Right ⌥` (default), `Right ⌘`, `Fn / 🌐 Globe`, or Disabled.
+  - **Toggle Dictation**: `⌥ Space` / `Alt + Space` (default), `⌃ Space` / `Ctrl + Space`, `⌘⇧ Space` / `Ctrl + Shift + Space`, or Disabled.
+  - **Hold-to-Talk**: `Right ⌥` / `Right Alt` (default), `Right ⌘` / `Right Ctrl`, `Fn` / `Right Shift`, or Disabled.
   - **Cancel**: `Esc` cancels an active recording; pressing another key during Hold-to-Talk aborts dictation so normal modifier shortcuts keep working.
 - **On-Device Multilingual ASR**:
   - 38 downloadable INT4 quantized model packs (~29–38 MB each) from [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), starting with `en-ru-uk` by default.
   - Built-in Silero VAD, `tinylid` automatic language detection (`Auto`), and `tinypar` automatic paragraphing.
-- **Auto-Paste & History**: Automatically copies and pastes recognized text (`⌘V`), with optional clipboard restoration, audio input device selection, sound feedback, and local history of the last 30 dictations.
+- **Auto-Paste & History**: Automatically copies and pastes recognized text (`⌘V` / `Ctrl+V`), with optional clipboard restoration, audio input device selection, sound feedback, and local history of the last 30 dictations.
 
 ## Requirements
 
-- macOS 13.0 or later
-- Rust toolchain (edition 2024, only needed when building from source)
-- macOS permissions (prompted/configured on first use):
-  - **Microphone**: required for audio capture
-  - **Accessibility**: required for global hotkeys (`CGEventTap`) and auto-paste (`⌘V`)
+- **macOS**: macOS 13.0 or later + Microphone & Accessibility permissions (prompted/configured on first use)
+- **Windows**: Windows 10/11 (x64)
+- **Building from source**: Rust toolchain (edition 2024)
 
 ## Download (GitHub Releases)
 
-Prebuilt `TinyWisper.app` archives (`.zip` and `.dmg`) are published on the **Releases** page whenever a `v*` tag is pushed (via `.github/workflows/release.yml`).
+Prebuilt archives are published on the **Releases** page whenever a `v*` tag is pushed (via `.github/workflows/release.yml`):
+- **macOS**: `TinyWisper-macos-arm64.dmg` / `TinyWisper-macos-arm64.zip`
+- **Windows**: `TinyWisper-windows-x64.zip`
 
-> **Note:** Release builds are ad-hoc signed without an Apple Developer ID certificate. If macOS blocks launching after downloading from a browser, remove the quarantine attribute once:
+> **macOS note:** Release builds are ad-hoc signed without an Apple Developer ID certificate. If macOS blocks launching after downloading from a browser, remove the quarantine attribute once:
 >
 > ```bash
 > xattr -cr /Applications/TinyWisper.app
@@ -56,13 +58,8 @@ open ./TinyWisper.app
 ## Data & Models Location
 
 Models, configuration, and local dictation history are stored in:
-
-```text
-~/Library/Application Support/TinyWisper/
-├── config.json
-├── history.json
-└── models/
-```
+- **macOS**: `~/Library/Application Support/TinyWisper/`
+- **Windows**: `%APPDATA%\TinyWisper\`
 
 On first launch, TinyWisper automatically downloads the support files (`silero_vad.onnx`, `tinylid.bin`, `tinypar.tpar`) and the default `en-ru-uk.tzf` model.
 
@@ -71,12 +68,13 @@ On first launch, TinyWisper automatically downloads the support files (`silero_v
 - `src/main.rs` — Controller loop, recording lifecycle, and background tasks
 - `src/asr.rs` — Streaming and second-pass `tinyasr` / `tinylid` integration
 - `src/audio.rs` — `cpal` microphone capture and resampling to 16 kHz mono
-- `src/hotkey.rs` — Global `CGEventTap` listener and Accessibility trust checks
+- `src/config.rs` — Cross-platform configuration and local history storage
 - `src/models.rs` — 38-pack model catalog and Hugging Face downloader
-- `src/paste.rs` — Clipboard management and `⌘V` event synthesis
-- `src/ui.rs` — Native AppKit status item, floating HUD, and settings window
+- `src/ui_types.rs` — Shared UI events, commands, and snapshot types
+- `src/platform/macos/` — AppKit UI, `CGEventTap` hotkeys, and `NSPasteboard` paste
+- `src/platform/windows/` — Win32 tray/HUD/settings UI, `WH_KEYBOARD_LL` hotkeys, and `SendInput` paste
 - `vendor/tinyasr` — Vendored [`tinyasr`](https://github.com/dkaraush/tinyasr) engine
-- `scripts/bundle.sh` — Release build and `.app` bundler
+- `scripts/bundle.sh` — macOS release build and `.app` bundler
 
 ## License
 

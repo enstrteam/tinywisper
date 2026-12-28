@@ -1,10 +1,11 @@
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+
 mod asr;
 mod audio;
 mod config;
-mod hotkey;
 mod models;
-mod paste;
-mod ui;
+mod platform;
+mod ui_types;
 
 use crate::asr::{DictationStream, LoadedEngine};
 use crate::audio::{AudioCapture, list_input_devices};
@@ -12,16 +13,16 @@ use crate::config::{
     AppConfig, HistoryEntry, HoldKey, ToggleShortcut, append_history, load_config, load_history,
     models_dir, save_config,
 };
-use crate::hotkey::{
-    HotkeyCommand, HotkeyHandle, HotkeySettings, is_accessibility_trusted, start_hotkey_listener,
-};
 use crate::models::{
     are_support_files_installed, delete_model, ensure_model_and_support, find_spec,
     installed_model_ids, is_model_installed,
 };
-use crate::paste::copy_to_clipboard;
-use crate::ui::{UiCommand, UiEvent, UiSnapshot, run_app};
-use std::process::Command;
+use crate::platform::hotkey::{
+    HotkeyCommand, HotkeyHandle, HotkeySettings, is_accessibility_trusted, start_hotkey_listener,
+};
+use crate::platform::paste::copy_to_clipboard;
+use crate::platform::ui::run_app;
+use crate::ui_types::{UiCommand, UiEvent, UiSnapshot};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -332,16 +333,11 @@ fn run_controller(
                     try_start_hotkeys(&cfg, &recording_active, &ctrl_tx, &mut hotkey_handle, &mut ax_ok);
                 }
                 UiCommand::PromptAccessibility => {
-                    is_accessibility_trusted(true);
-                    let _ = Command::new("open")
-                        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
-                        .spawn();
+                    platform::open_accessibility_settings();
                     try_start_hotkeys(&cfg, &recording_active, &ctrl_tx, &mut hotkey_handle, &mut ax_ok);
                 }
                 UiCommand::OpenModelsDir => {
-                    let dir = models_dir();
-                    let _ = std::fs::create_dir_all(&dir);
-                    let _ = Command::new("open").arg(dir).spawn();
+                    platform::open_folder(&models_dir());
                 }
             },
 
@@ -700,6 +696,16 @@ fn format_hotkey_hint(toggle: &ToggleShortcut, hold: &HoldKey) -> String {
 }
 
 fn short_toggle(t: &ToggleShortcut) -> &'static str {
+    #[cfg(target_os = "windows")]
+    {
+        match t {
+            ToggleShortcut::OptionSpace => "Alt+Space",
+            ToggleShortcut::ControlSpace => "Ctrl+Space",
+            ToggleShortcut::CommandShiftSpace => "Ctrl+Shift+Space",
+            ToggleShortcut::Disabled => "",
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
     match t {
         ToggleShortcut::OptionSpace => "⌥Space",
         ToggleShortcut::ControlSpace => "⌃Space",
@@ -709,6 +715,16 @@ fn short_toggle(t: &ToggleShortcut) -> &'static str {
 }
 
 fn short_hold(h: &HoldKey) -> &'static str {
+    #[cfg(target_os = "windows")]
+    {
+        match h {
+            HoldKey::RightOption => "Right Alt",
+            HoldKey::RightCommand => "Right Ctrl",
+            HoldKey::FnKey => "Right Shift",
+            HoldKey::Disabled => "",
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
     match h {
         HoldKey::RightOption => "Right ⌥",
         HoldKey::RightCommand => "Right ⌘",

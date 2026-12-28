@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - "feat/*"
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build-macos:
@@ -31,3 +34,43 @@ jobs:
 
       - name: Build TinyWisper.app bundle
         run: ./scripts/bundle.sh
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Package Windows archive
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/TinyWisper | Out-Null
+          Copy-Item target/release/tinywisper.exe dist/TinyWisper/TinyWisper.exe
+          Copy-Item LICENSE dist/TinyWisper/LICENSE
+          Copy-Item README.md dist/TinyWisper/README.md
+          Compress-Archive -Path dist/TinyWisper/* -DestinationPath dist/TinyWisper-windows-x64.zip -Force
+
+      - name: Upload Windows test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: TinyWisper-windows-x64
+          path: dist/TinyWisper-windows-x64.zip

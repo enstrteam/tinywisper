@@ -1,6 +1,7 @@
-use crate::config::{AppConfig, HistoryEntry, HoldKey, ToggleShortcut};
+use crate::config::{HoldKey, ToggleShortcut};
 use crate::models::{MODEL_CATALOG, is_model_installed, lang_display_name};
-use crate::paste::{copy_to_clipboard, paste_text};
+use crate::ui_types::{UiCommand, UiEvent, UiSnapshot};
+use super::paste::{copy_to_clipboard, paste_text};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Sel};
@@ -25,68 +26,6 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
 use std::time::Instant;
-
-#[derive(Clone, Debug)]
-pub struct UiSnapshot {
-    pub config: AppConfig,
-    pub available_langs: Vec<String>,
-    pub installed_models: Vec<String>,
-    pub input_devices: Vec<String>,
-    pub history: Vec<HistoryEntry>,
-    pub accessibility_ok: bool,
-    pub is_recording: bool,
-    pub is_processing: bool,
-    pub engine_status: String,
-    pub downloading_model: Option<(String, String, f32)>,
-}
-
-#[derive(Clone, Debug)]
-pub enum UiEvent {
-    Snapshot(UiSnapshot),
-    HudShow {
-        status: String,
-        language: String,
-        hint: String,
-        play_sound: bool,
-    },
-    HudUpdate {
-        text: String,
-        language: String,
-        status: Option<String>,
-    },
-    HudProcessing {
-        status: String,
-    },
-    HudHide,
-    DictationFinished {
-        text: String,
-        auto_paste: bool,
-        restore_clipboard: bool,
-        play_sound: bool,
-    },
-    ErrorBanner(String),
-}
-
-#[derive(Clone, Debug)]
-pub enum UiCommand {
-    ToggleDictation,
-    SelectLanguage(String),
-    SelectModel(String),
-    DownloadModel(String),
-    DeleteModel(String),
-    SelectMic(Option<String>),
-    SetToggleShortcut(ToggleShortcut),
-    SetHoldKey(HoldKey),
-    SetAutoPaste(bool),
-    SetRestoreClipboard(bool),
-    SetParagraphing(bool),
-    SetPlaySounds(bool),
-    CopyHistory(usize),
-    ClearHistory,
-    RefreshPermissions,
-    PromptAccessibility,
-    OpenModelsDir,
-}
 
 const HUD_WIDTH: f64 = 460.0;
 const HUD_HEIGHT: f64 = 84.0;

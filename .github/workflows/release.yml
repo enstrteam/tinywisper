@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 jobs:
-  release-macos:
+  build-macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,11 +48,66 @@ jobs:
           ln -s /Applications dmg_root/Applications
           hdiutil create -volname "TinyWisper" -srcfolder dmg_root -ov -format UDZO dist/TinyWisper-macos-arm64.dmg
 
+      - name: Upload macOS release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: |
+            dist/TinyWisper-macos-arm64.zip
+            dist/TinyWisper-macos-arm64.dmg
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Package Windows .zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/TinyWisper | Out-Null
+          Copy-Item target/release/tinywisper.exe dist/TinyWisper/TinyWisper.exe
+          Copy-Item LICENSE dist/TinyWisper/LICENSE
+          Copy-Item README.md dist/TinyWisper/README.md
+          Compress-Archive -Path dist/TinyWisper/* -DestinationPath dist/TinyWisper-windows-x64.zip -Force
+
+      - name: Upload Windows release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/TinyWisper-windows-x64.zip
+
+  publish-release:
+    needs: [build-macos, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
-          files: |
-            dist/TinyWisper-macos-arm64.zip
-            dist/TinyWisper-macos-arm64.dmg
+          files: artifacts/*

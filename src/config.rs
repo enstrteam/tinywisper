@@ -12,6 +12,16 @@ pub enum ToggleShortcut {
 
 impl ToggleShortcut {
     pub fn label(&self) -> &'static str {
+        #[cfg(target_os = "windows")]
+        {
+            match self {
+                Self::OptionSpace => "Alt + Space",
+                Self::ControlSpace => "Ctrl + Space",
+                Self::CommandShiftSpace => "Ctrl + Shift + Space",
+                Self::Disabled => "Disabled",
+            }
+        }
+        #[cfg(not(target_os = "windows"))]
         match self {
             Self::OptionSpace => "⌥ Space (Option + Space)",
             Self::ControlSpace => "⌃ Space (Control + Space)",
@@ -40,6 +50,16 @@ pub enum HoldKey {
 
 impl HoldKey {
     pub fn label(&self) -> &'static str {
+        #[cfg(target_os = "windows")]
+        {
+            match self {
+                Self::RightOption => "Right Alt",
+                Self::RightCommand => "Right Ctrl",
+                Self::FnKey => "Right Shift",
+                Self::Disabled => "Disabled",
+            }
+        }
+        #[cfg(not(target_os = "windows"))]
         match self {
             Self::RightOption => "Right ⌥ (Option)",
             Self::RightCommand => "Right ⌘ (Command)",
@@ -96,12 +116,39 @@ pub struct HistoryEntry {
 }
 
 pub fn app_support_dir() -> PathBuf {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/tmp"));
-    home.join("Library")
-        .join("Application Support")
-        .join("TinyWisper")
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(appdata) = std::env::var_os("APPDATA") {
+            return PathBuf::from(appdata).join("TinyWisper");
+        }
+        if let Some(profile) = std::env::var_os("USERPROFILE") {
+            return PathBuf::from(profile)
+                .join("AppData")
+                .join("Roaming")
+                .join("TinyWisper");
+        }
+        return std::env::temp_dir().join("TinyWisper");
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let home = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("/tmp"));
+        return home
+            .join("Library")
+            .join("Application Support")
+            .join("TinyWisper");
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        if let Some(xdg) = std::env::var_os("XDG_DATA_HOME") {
+            return PathBuf::from(xdg).join("tinywisper");
+        }
+        let home = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("/tmp"));
+        home.join(".local").join("share").join("tinywisper")
+    }
 }
 
 pub fn models_dir() -> PathBuf {
