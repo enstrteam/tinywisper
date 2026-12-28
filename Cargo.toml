@@ -1,0 +1,80 @@
+[package]
+name = "tinywisper"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+readme = "README.md"
+description = "Lightweight native macOS voice dictation app powered by tinyasr"
+
+[dependencies]
+tinyasr = { path = "vendor/tinyasr" }
+cpal = "0.15"
+flate2 = "1.0"
+ureq = { version = "2.10", features = ["tls"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = [
+    "NSArray",
+    "NSAttributedString",
+    "NSData",
+    "NSDictionary",
+    "NSGeometry",
+    "NSNotification",
+    "NSObjCRuntime",
+    "NSProcessInfo",
+    "NSRunLoop",
+    "NSString",
+    "NSThread",
+    "NSTimer",
+    "NSURL",
+    "NSValue",
+] }
+objc2-app-kit = { version = "0.3", features = [
+    "NSApplication",
+    "NSAttributedString",
+    "NSBezierPath",
+    "NSButton",
+    "NSColor",
+    "NSControl",
+    "NSEvent",
+    "NSFont",
+    "NSGraphics",
+    "NSGraphicsContext",
+    "NSImage",
+    "NSMenu",
+    "NSMenuItem",
+    "NSPanel",
+    "NSPasteboard",
+    "NSProgressIndicator",
+    "NSRunningApplication",
+    "NSScreen",
+    "NSScrollView",
+    "NSStatusBar",
+    "NSStatusItem",
+    "NSTableColumn",
+    "NSTableView",
+    "NSText",
+    "NSTextField",
+    "NSTextView",
+    "NSView",
+    "NSVisualEffectView",
+    "NSWindow",
+    "NSWorkspace",
+    "NSLayoutConstraint",
+    "NSStackView",
+    "NSPopUpButton",
+    "NSSwitch",
+    "NSBox",
+    "NSTabView",
+    "NSTabViewItem",
+    "NSSound",
+] }
+objc2-quartz-core = { version = "0.3", features = ["CALayer"] }
+block2 = "0.6"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
